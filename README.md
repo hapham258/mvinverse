@@ -10,6 +10,7 @@ Infer:
 ./scripts/gen_tartanair_albedo.sh
 ./scripts/gen_flyingchairs_albedo.sh
 ./scripts/gen_flyingthings_albedo.sh
+./scripts/gen_layeredflowsyn_albedo.sh
 ```
 
 <h1 align="center">MVInverse: Feed-forward Multi-view Inverse Rendering in Seconds</h1>
