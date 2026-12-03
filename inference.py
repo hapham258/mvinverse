@@ -63,8 +63,12 @@ if __name__ == '__main__':
                         help="Path to the input image directory or a video file.")
     parser.add_argument("--ckpt", type=str, default="maddog241/mvinverse",
                         help="Path to a local model checkpoint OR a Hugging Face Hub repository ID.")
-    parser.add_argument("--save_path", type=str, default='outputs',
-                        help="Directory to save the outputs.")
+    parser.add_argument("--albedo_path", type=str, default='outputs/albedo',
+                        help="Directory to save albedo maps.")
+    parser.add_argument("--shading_path", type=str, default='outputs/shading',
+                        help="Directory to save shading maps.")
+    parser.add_argument("--normal_path", type=str, default='outputs/normal',
+                        help="Directory to save normal maps.")
     parser.add_argument("--device", type=str, default='cuda',
                         help="Device to run inference on ('cuda' or 'cpu'). Default: 'cuda'")
     parser.add_argument("--num_frames", type=int, default=-1,
@@ -85,9 +89,14 @@ if __name__ == '__main__':
     print(f"Processing {len(filenames)} images")
 
     # Prepare output directory
-    save_dir = args.save_path
-    os.makedirs(save_dir, exist_ok=True)
-    print(f"Results saved to {save_dir}")
+    output_dirs = {
+        "albedo": args.albedo_path,
+        "shading": args.shading_path,
+        "normal": args.normal_path,
+    }
+    for map_name, output_dir in output_dirs.items():
+        os.makedirs(output_dir, exist_ok=True)
+        print(f"{map_name.capitalize()} maps saved to {output_dir}")
 
     # Run inference in chunks
     print("Running model inference...")
@@ -109,16 +118,23 @@ if __name__ == '__main__':
             with torch.amp.autocast('cuda', dtype=torch.float16, enabled=device.type == 'cuda'):
                 res = model(imgs[None])
 
-            albedo = res["albedo"][0].cpu()
+            predictions = {
+                name: res[name][0].cpu()
+                for name in ("albedo", "normal", "shading")
+            }
             del res, imgs
 
-            for filename, albedo_frame, original_size in zip(batch_names, albedo, original_sizes):
-                albedo_frame = Image.fromarray(
-                    (albedo_frame.numpy() * 255).clip(0, 255).astype(np.uint8)
-                )
-                albedo_frame = albedo_frame.resize(original_size, Image.Resampling.LANCZOS)
-                output_name = osp.splitext(filename)[0] + '.png'
-                albedo_frame.save(osp.join(save_dir, output_name))
+            for frame_index, (filename, original_size) in enumerate(zip(batch_names, original_sizes)):
+                output_stem = osp.splitext(filename)[0]
+                for map_name, frames in predictions.items():
+                    map_frame = frames[frame_index]
+                    if map_name == "normal":
+                        map_frame = (map_frame + 1) / 2
+                    map_image = Image.fromarray(
+                        (map_frame.numpy() * 255).clip(0, 255).astype(np.uint8)
+                    )
+                    map_image = map_image.resize(original_size, Image.Resampling.LANCZOS)
+                    map_image.save(osp.join(output_dirs[map_name], f"{output_stem}.png"))
 
             if (start // chunk_size + 1) % 10 == 0 or start + chunk_size >= len(filenames):
                 print(f"Processed {min(start + chunk_size, len(filenames))}/{len(filenames)} frames", flush=True)

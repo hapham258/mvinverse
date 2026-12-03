@@ -14,11 +14,13 @@ for scene in "$DATA_ROOT"/*/; do
             scene_name=$(basename "$(dirname "$(dirname "$seq")")")
             difficulty_name=$(basename "$(dirname "$seq")")
             seq_name=$(basename "$seq")
-            save_dir="$OUTPUT_ROOT/$scene_name/$difficulty_name/$seq_name/albedo_left"
+            albedo_dir="$OUTPUT_ROOT/$scene_name/$difficulty_name/$seq_name/albedo_left"
+            shading_dir="$OUTPUT_ROOT/$scene_name/$difficulty_name/$seq_name/shading_left"
+            normal_dir="$OUTPUT_ROOT/$scene_name/$difficulty_name/$seq_name/normal_left"
 
-            mkdir -p "$save_dir"
+            mkdir -p "$albedo_dir" "$shading_dir" "$normal_dir"
             echo "Processing $scene_name/$difficulty_name/$seq_name"
-            python "$SCRIPT" --data_path "$image_dir" --save_path "$save_dir"
+            python "$SCRIPT" --data_path "$image_dir" --albedo_path "$albedo_dir" --shading_path "$shading_dir" --normal_path "$normal_dir"
         done
     done
 done
